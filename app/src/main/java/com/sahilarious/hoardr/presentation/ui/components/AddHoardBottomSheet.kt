@@ -1,6 +1,7 @@
 package com.sahilarious.hoardr.presentation.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,12 +11,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +54,18 @@ import androidx.compose.ui.unit.sp
 import com.sahilarious.hoardr.presentation.ui.theme.Caveat
 import com.sahilarious.hoardr.presentation.ui.theme.Quicksand
 import com.sahilarious.hoardr.presentation.ui.theme.hoardrColors
+import com.sahilarious.hoardr.presentation.ui.theme.isDark
+
+private data class HoardType(
+    val label: String,
+    val icon: ImageVector,
+)
+
+private val hoardTypes = listOf(
+    HoardType("Article", Icons.AutoMirrored.Rounded.Article),
+    HoardType("Note", Icons.Rounded.Description),
+    HoardType("Idea", Icons.Rounded.Lightbulb),
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +82,6 @@ fun AddHoardBottomSheet(
     var url by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
 
-    val categories = listOf("Article", "Note", "Idea")
     val isSaveEnabled = title.isNotBlank() || url.isNotBlank() || description.isNotBlank()
 
     ModalBottomSheet(
@@ -66,76 +89,121 @@ fun AddHoardBottomSheet(
         sheetState = sheetState,
         containerColor = colors.surface,
         contentColor = colors.textPrimary,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 12.dp, bottom = 6.dp)
+                    .width(44.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.outline),
+            )
+        },
         modifier = modifier,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 28.dp),
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Add to Hoard",
-                    fontFamily = Caveat,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
+                GradientIconTile(
+                    icon = Icons.Rounded.Add,
+                    size = 46.dp,
                 )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "New Hoard",
+                        fontFamily = Caveat,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                        letterSpacing = (-0.4).sp,
+                    )
+                    Text(
+                        text = "Save something worth keeping",
+                        fontFamily = Quicksand,
+                        fontSize = 12.sp,
+                        color = colors.textSecondary,
+                    )
+                }
 
                 IconButton(
                     onClick = onDismissRequest,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Category Selection Chips
             Text(
-                text = "Category",
+                text = "TYPE",
                 fontFamily = Quicksand,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                color = colors.textSecondary,
+                fontSize = 10.sp,
+                color = colors.textTertiary,
+                letterSpacing = 1.4.sp,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(9.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                categories.forEach { category ->
-                    val isSelected = category == selectedCategory
-                    val chipBg = if (isSelected) colors.primary else colors.surfaceVariant
-                    val chipTextColor = if (isSelected) colors.textPrimary else colors.textSecondary
+                hoardTypes.forEach { type ->
+                    val isSelected = type.label == selectedCategory
+                    val shape = RoundedCornerShape(18.dp)
 
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(chipBg)
-                            .clickable { selectedCategory = category }
-                            .padding(horizontal = 18.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
+                            .weight(1f)
+                            .height(76.dp)
+                            .clip(shape)
+                            .background(
+                                if (isSelected) colors.primary else colors.surfaceVariant.copy(alpha = 0.6f),
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) colors.primary else colors.outlineVariant,
+                                shape = shape,
+                            )
+                            .clickable { selectedCategory = type.label },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
+                        Icon(
+                            imageVector = type.icon,
+                            contentDescription = null,
+                            tint = if (isSelected) colors.onPrimary else colors.textSecondary,
+                            modifier = Modifier.size(21.dp),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = category,
+                            text = type.label,
                             fontFamily = Quicksand,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = chipTextColor,
+                            fontSize = 12.sp,
+                            color = if (isSelected) colors.onPrimary else colors.textSecondary,
                         )
                     }
                 }
@@ -143,107 +211,46 @@ fun AddHoardBottomSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Title Input
-            OutlinedTextField(
+            HoardTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = {
-                    Text(
-                        text = "Title",
-                        fontFamily = Quicksand,
-                    )
-                },
-                placeholder = {
-                    Text(
-                        text = if (selectedCategory == "Note") "Note Heading" else "e.g. Jetpack Compose Masterclass",
-                        fontFamily = Quicksand,
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.primary,
-                    unfocusedBorderColor = colors.outline,
-                    focusedLabelColor = colors.primary,
-                    unfocusedLabelColor = colors.textSecondary,
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary,
-                ),
+                label = "Title",
+                placeholder = if (selectedCategory == "Note") "Note heading" else "e.g. Jetpack Compose Masterclass",
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(11.dp))
 
-            // URL Input (Optional for Notes/Ideas)
-            OutlinedTextField(
+            HoardTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = {
-                    Text(
-                        text = "URL (Optional)",
-                        fontFamily = Quicksand,
-                    )
-                },
-                placeholder = {
-                    Text(
-                        text = "https://example.com/article",
-                        fontFamily = Quicksand,
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.primary,
-                    unfocusedBorderColor = colors.outline,
-                    focusedLabelColor = colors.primary,
-                    unfocusedLabelColor = colors.textSecondary,
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary,
-                ),
+                label = "URL (optional)",
+                placeholder = "https://example.com/article",
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Next,
                 ),
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(11.dp))
 
-            // Description Input
-            OutlinedTextField(
+            HoardTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = {
-                    Text(
-                        text = "Description / Notes",
-                        fontFamily = Quicksand,
-                    )
-                },
-                placeholder = {
-                    Text(
-                        text = "Write a quick summary, thoughts or notes...",
-                        fontFamily = Quicksand,
-                    )
-                },
+                label = "Description / notes",
+                placeholder = "A quick summary, thoughts or notes...",
                 minLines = 3,
                 maxLines = 5,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.primary,
-                    unfocusedBorderColor = colors.outline,
-                    focusedLabelColor = colors.primary,
-                    unfocusedLabelColor = colors.textSecondary,
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary,
-                ),
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Save Button
-            Button(
+            GradientPillButton(
+                text = "Save to Hoard",
+                icon = Icons.Rounded.Check,
+                enabled = isSaveEnabled,
+                height = 56.dp,
+                modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     if (isSaveEnabled) {
                         onSaveHoard(
@@ -254,25 +261,58 @@ fun AddHoardBottomSheet(
                         )
                     }
                 },
-                enabled = isSaveEnabled,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(25.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.textPrimary,
-                    disabledContainerColor = colors.surfaceVariant,
-                    disabledContentColor = colors.textTertiary,
-                ),
-            ) {
-                Text(
-                    text = "Save Hoard",
-                    fontFamily = Quicksand,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                )
-            }
+            )
         }
     }
+}
+
+@Composable
+private fun HoardTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    minLines: Int = 1,
+    maxLines: Int = 1,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+) {
+    val colors = MaterialTheme.hoardrColors
+    val shape = RoundedCornerShape(18.dp)
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = {
+            Text(
+                text = label,
+                fontFamily = Quicksand,
+                fontSize = 13.sp,
+            )
+        },
+        placeholder = {
+            Text(
+                text = placeholder,
+                fontFamily = Quicksand,
+                fontSize = 13.sp,
+            )
+        },
+        singleLine = maxLines == 1,
+        minLines = minLines,
+        maxLines = maxLines,
+        shape = shape,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.surfaceVariant.copy(alpha = 0.4f), shape),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = colors.primary,
+            unfocusedBorderColor = colors.outlineVariant,
+            focusedLabelColor = colors.primary,
+            unfocusedLabelColor = colors.textSecondary,
+            focusedTextColor = colors.textPrimary,
+            unfocusedTextColor = colors.textPrimary,
+            cursorColor = colors.primary,
+        ),
+        keyboardOptions = keyboardOptions,
+    )
 }

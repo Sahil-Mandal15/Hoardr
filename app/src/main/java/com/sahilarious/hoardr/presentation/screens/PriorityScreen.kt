@@ -1,10 +1,5 @@
 package com.sahilarious.hoardr.presentation.screens
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,15 +22,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.sahilarious.hoardr.presentation.model.HoardrUiItem
-import com.sahilarious.hoardr.presentation.ui.components.HoardrHeaderLogo
+import com.sahilarious.hoardr.presentation.ui.components.CategoryFilterRow
+import com.sahilarious.hoardr.presentation.ui.components.EmptyState
+import com.sahilarious.hoardr.presentation.ui.components.GradientIconTile
 import com.sahilarious.hoardr.presentation.ui.components.HoardrItemCard
+import com.sahilarious.hoardr.presentation.ui.components.InfoPill
+import com.sahilarious.hoardr.presentation.ui.components.ScreenHeader
+import com.sahilarious.hoardr.presentation.ui.components.openHoardLink
 import com.sahilarious.hoardr.presentation.ui.theme.Caveat
 import com.sahilarious.hoardr.presentation.ui.theme.Quicksand
 import com.sahilarious.hoardr.presentation.ui.theme.hoardrColors
@@ -69,7 +69,6 @@ fun PriorityScreenContent(
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.hoardrColors
-    val categories = listOf("All", "Articles", "Notes", "Ideas")
 
     Column(
         modifier = modifier
@@ -78,64 +77,51 @@ fun PriorityScreenContent(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HoardrHeaderLogo()
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Priority Hoards ⭐",
-            fontFamily = Caveat,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = colors.textPrimary,
+        ScreenHeader(
+            trailing = {
+                InfoPill(
+                    text = "${uiState.items.size} starred",
+                    icon = Icons.Rounded.Star,
+                )
+            },
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
-        Text(
-            text = "Here are your starred priority items.",
-            fontFamily = Quicksand,
-            fontSize = 14.sp,
-            color = colors.textSecondary,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GradientIconTile(
+                icon = Icons.Rounded.Star,
+                size = 50.dp,
+            )
 
-        Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.width(13.dp))
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            items(categories) { category ->
-                val isSelected = category == uiState.selectedCategory
-                val chipBg = if (isSelected) colors.primary else colors.surfaceVariant
-                val chipTextColor = if (isSelected) colors.textPrimary else colors.textSecondary
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(chipBg)
-                        .clickable { onCategorySelected(category) }
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = category,
-                        fontFamily = Quicksand,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = chipTextColor,
-                    )
-                }
+            Column {
+                Text(
+                    text = "Priority Hoards",
+                    fontFamily = Caveat,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                    color = colors.textPrimary,
+                    letterSpacing = (-0.6).sp,
+                )
+                Text(
+                    text = "The ones you can't lose.",
+                    fontFamily = Quicksand,
+                    fontSize = 13.sp,
+                    color = colors.textSecondary,
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
+
+        CategoryFilterRow(
+            selected = uiState.selectedCategory,
+            onSelected = onCategorySelected,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (uiState.items.isEmpty()) {
             Box(
@@ -144,48 +130,27 @@ fun PriorityScreenContent(
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "No priority items yet.",
-                    fontFamily = Quicksand,
-                    fontSize = 15.sp,
-                    color = colors.textTertiary,
+                EmptyState(
+                    title = "No stars yet",
+                    message = "Star an article, note or idea and it will live here.",
+                    icon = Icons.Rounded.Star,
                 )
             }
         } else {
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(13.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
             ) {
                 items(uiState.items, key = { it.id }) { item ->
                     HoardrItemCard(
                         item = item,
-                        onItemClick = {
-                            val rawUrl = item.rawUrl?.trim()
-                            if (!rawUrl.isNullOrBlank()) {
-                                val formattedUrl = if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
-                                    "https://$rawUrl"
-                                } else {
-                                    rawUrl
-                                }
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(formattedUrl))
-                                    val chooser = Intent.createChooser(intent, "Open with")
-                                    context.startActivity(chooser)
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        onMarkAsReadClick = {
-                            onMarkAsRead(item)
-                        },
-                        onDeleteClick = {
-                            onDeleteItem(item)
-                        },
-                        onPriorityClick = {
-                            onPriorityClick(item)
-                        },
+                        onItemClick = { openHoardLink(context, item) },
+                        onMarkAsReadClick = { onMarkAsRead(item) },
+                        onDeleteClick = { onDeleteItem(item) },
+                        onPriorityClick = { onPriorityClick(item) },
                     )
                 }
             }

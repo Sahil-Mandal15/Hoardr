@@ -1,11 +1,9 @@
 package com.sahilarious.hoardr.presentation.screens
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,25 +11,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,27 +39,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.SubcomposeAsyncImage
 import com.sahilarious.hoardr.presentation.model.HoardrUiItem
+import com.sahilarious.hoardr.presentation.model.ItemCategory
 import com.sahilarious.hoardr.presentation.ui.components.CategoryBadge
-import com.sahilarious.hoardr.presentation.ui.components.HoardrHeaderLogo
+import com.sahilarious.hoardr.presentation.ui.components.CircleActionButton
+import com.sahilarious.hoardr.presentation.ui.components.EmptyState
+import com.sahilarious.hoardr.presentation.ui.components.GradientPillButton
+import com.sahilarious.hoardr.presentation.ui.components.InfoPill
+import com.sahilarious.hoardr.presentation.ui.components.ScreenHeader
+import com.sahilarious.hoardr.presentation.ui.components.openHoardLink
 import com.sahilarious.hoardr.presentation.ui.theme.Caveat
 import com.sahilarious.hoardr.presentation.ui.theme.Quicksand
 import com.sahilarious.hoardr.presentation.ui.theme.hoardrColors
+import com.sahilarious.hoardr.presentation.ui.theme.isDark
 import com.sahilarious.hoardr.presentation.viewmodel.ExploreViewModel
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 @Composable
 fun ExploreScreen(
@@ -79,46 +87,37 @@ fun ExploreScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HoardrHeaderLogo()
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.surfaceVariant)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text(
+        ScreenHeader(
+            trailing = {
+                InfoPill(
                     text = "${articles.size} left",
-                    fontFamily = Quicksand,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    color = colors.primary,
+                    icon = Icons.Rounded.AutoAwesome,
                 )
-            }
-        }
+            },
+        )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Start,
-        ) {
-            Text(
-                text = "Swipe right to keep • Swipe left to delete",
-                fontFamily = Quicksand,
-                fontSize = 13.sp,
-                color = colors.textSecondary,
-            )
-        }
+        Text(
+            text = "Swipe to Read",
+            fontFamily = Caveat,
+            fontWeight = FontWeight.Bold,
+            fontSize = 36.sp,
+            color = colors.textPrimary,
+            letterSpacing = (-0.7).sp,
+        )
+
+        Spacer(modifier = Modifier.height(3.dp))
+
+        Text(
+            text = "Right keeps it  ·  left clears it",
+            fontFamily = Quicksand,
+            fontSize = 13.sp,
+            color = colors.textSecondary,
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -129,38 +128,22 @@ fun ExploreScreen(
             contentAlignment = Alignment.Center,
         ) {
             if (articles.isEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = "🚀",
-                        fontSize = 52.sp,
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "All caught up!",
-                        fontFamily = Caveat,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "No unread articles left in your hoard.",
-                        fontFamily = Quicksand,
-                        fontSize = 14.sp,
-                        color = colors.textSecondary,
-                    )
-                }
+                EmptyState(
+                    title = "All caught up!",
+                    message = "No unread articles left in your hoard. Go save something new.",
+                    icon = Icons.Rounded.AutoAwesome,
+                )
             } else {
                 val visibleArticles = articles.take(3).reversed()
                 visibleArticles.forEachIndexed { index, item ->
                     key(item.id) {
                         val isTopCard = index == visibleArticles.lastIndex
+                        val depth = visibleArticles.lastIndex - index
+
                         SwipeableArticleCard(
                             item = item,
                             isTopCard = isTopCard,
+                            depth = depth,
                             onSwipeLeft = {
                                 viewModel.deleteArticle(item)
                             },
@@ -168,21 +151,7 @@ fun ExploreScreen(
                                 viewModel.dismissArticle(item)
                             },
                             onCardClick = {
-                                val rawUrl = item.rawUrl?.trim()
-                                if (!rawUrl.isNullOrBlank()) {
-                                    val formattedUrl = if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
-                                        "https://$rawUrl"
-                                    } else {
-                                        rawUrl
-                                    }
-                                    try {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(formattedUrl))
-                                        val chooser = Intent.createChooser(intent, "Open with")
-                                        context.startActivity(chooser)
-                                    } catch (_: Exception) {
-                                        Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
+                                openHoardLink(context, item)
                             },
                         )
                     }
@@ -190,61 +159,46 @@ fun ExploreScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (articles.isNotEmpty()) {
             val topItem = articles.first()
+
+            Spacer(modifier = Modifier.height(18.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
+                GradientPillButton(
+                    text = "Mark as Read",
+                    icon = Icons.Rounded.Done,
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         viewModel.markAsRead(topItem)
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp),
-                    shape = RoundedCornerShape(25.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Done,
-                        contentDescription = null,
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Mark as Read",
-                        fontFamily = Quicksand,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                    )
-                }
+                )
 
-                IconButton(
+                CircleActionButton(
+                    icon = if (topItem.isPriority) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = "Priority",
+                    size = 54.dp,
+                    containerColor = if (topItem.isPriority) {
+                        colors.accent.copy(alpha = 0.16f)
+                    } else {
+                        colors.surface
+                    },
+                    contentColor = if (topItem.isPriority) colors.accent else colors.textSecondary,
+                    borderColor = if (topItem.isPriority) {
+                        colors.accent.copy(alpha = 0.45f)
+                    } else {
+                        colors.outlineVariant
+                    },
                     onClick = {
                         viewModel.togglePriority(topItem)
                     },
-                    modifier = Modifier
-                        .size(50.dp)
-                        .background(colors.surfaceVariant, RoundedCornerShape(25.dp)),
-                ) {
-                    Icon(
-                        imageVector = if (topItem.isPriority) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = "Priority",
-                        tint = if (topItem.isPriority) colors.accent else colors.textSecondary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                )
             }
         }
     }
@@ -257,6 +211,7 @@ fun SwipeableArticleCard(
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onCardClick: () -> Unit,
+    depth: Int = 0,
 ) {
     val colors = MaterialTheme.hoardrColors
     val offsetX = remember { Animatable(0f) }
@@ -264,14 +219,41 @@ fun SwipeableArticleCard(
     val rotation = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
     val swipeThreshold = 140f
+    val shape = RoundedCornerShape(30.dp)
 
-    Card(
+    val depthScale = 1f - depth * 0.045f
+    val depthOffset = (depth * 16).dp
+
+    val categoryColor = when (item.category) {
+        ItemCategory.ARTICLE -> colors.secondary
+        ItemCategory.NOTE -> colors.success
+        ItemCategory.IDEA -> colors.accent
+    }
+    val categoryIcon: ImageVector = when (item.category) {
+        ItemCategory.ARTICLE -> Icons.AutoMirrored.Rounded.Article
+        ItemCategory.NOTE -> Icons.Rounded.Description
+        ItemCategory.IDEA -> Icons.Rounded.Lightbulb
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(440.dp)
-            .padding(horizontal = 4.dp)
-            .offset { IntOffset(offsetX.value.roundToInt(), offsetY.value.roundToInt()) }
-            .rotate(rotation.value)
+            .fillMaxHeight()
+            .padding(horizontal = 2.dp)
+            .graphicsLayer {
+                translationX = offsetX.value
+                translationY = depthOffset.toPx() + offsetY.value
+                rotationZ = rotation.value
+                scaleX = depthScale
+                scaleY = depthScale
+            }
+            .shadow(
+                elevation = if (isTopCard) 10.dp else 6.dp,
+                shape = shape,
+            )
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, shape)
             .then(
                 if (isTopCard) {
                     Modifier.pointerInput(Unit) {
@@ -279,15 +261,36 @@ fun SwipeableArticleCard(
                             onDragEnd = {
                                 coroutineScope.launch {
                                     if (offsetX.value > swipeThreshold) {
-                                        offsetX.animateTo(1000f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 250f))
+                                        offsetX.animateTo(
+                                            targetValue = 1000f,
+                                            animationSpec = spring(dampingRatio = 0.75f, stiffness = 250f),
+                                        )
                                         onSwipeRight()
                                     } else if (offsetX.value < -swipeThreshold) {
-                                        offsetX.animateTo(-1000f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 250f))
+                                        offsetX.animateTo(
+                                            targetValue = -1000f,
+                                            animationSpec = spring(dampingRatio = 0.75f, stiffness = 250f),
+                                        )
                                         onSwipeLeft()
                                     } else {
-                                        launch { offsetX.animateTo(0f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f)) }
-                                        launch { offsetY.animateTo(0f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f)) }
-                                        launch { rotation.animateTo(0f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f)) }
+                                        launch {
+                                            offsetX.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+                                            )
+                                        }
+                                        launch {
+                                            offsetY.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+                                            )
+                                        }
+                                        launch {
+                                            rotation.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+                                            )
+                                        }
                                     }
                                 }
                             },
@@ -303,104 +306,231 @@ fun SwipeableArticleCard(
                     }
                 } else {
                     Modifier
-                }
+                },
             )
-            .clickable { onCardClick() },
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            .clickable(enabled = isTopCard, onClick = onCardClick),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (!item.imageUrl.isNullOrBlank()) {
+                SubcomposeAsyncImage(
+                    model = item.imageUrl,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    loading = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            categoryColor.copy(alpha = 0.3f),
+                                            colors.surfaceVariant,
+                                        ),
+                                    ),
+                                ),
+                        )
+                    },
+                    error = {
+                        ExploreArtwork(color = categoryColor, icon = categoryIcon)
+                    },
+                )
+            } else {
+                ExploreArtwork(color = categoryColor, icon = categoryIcon)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.4f to Color.Transparent,
+                            0.64f to colors.surface.copy(alpha = 0.92f),
+                            1f to colors.surface,
+                        ),
+                    ),
+            )
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CategoryBadge(category = item.category)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.surface.copy(alpha = 0.88f))
+                        .padding(3.dp),
+                ) {
+                    CategoryBadge(category = item.category)
+                }
 
-                Text(
-                    text = item.timeAgo,
-                    fontFamily = Quicksand,
-                    fontSize = 12.sp,
-                    color = colors.textTertiary,
-                )
+                if (item.isPriority) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.surface.copy(alpha = 0.86f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = "Priority",
+                            tint = colors.accent,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            SubcomposeAsyncImage(
-                model = item.imageUrl,
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
+            Column(
                 modifier = Modifier
+                    .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .height(210.dp)
-                    .clip(RoundedCornerShape(20.dp)),
-                loading = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(colors.surfaceVariant),
+                    .padding(22.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Link,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(13.dp),
                     )
-                },
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(colors.surfaceVariant),
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = item.sourceOrFolder,
+                        fontFamily = Quicksand,
+                        fontSize = 12.sp,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                },
-            )
+                    Text(
+                        text = item.timeAgo,
+                        fontFamily = Quicksand,
+                        fontSize = 12.sp,
+                        color = colors.textTertiary,
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Text(
-                text = item.title,
-                fontFamily = Quicksand,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 22.sp,
-            )
-
-            if (!item.description.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = item.description,
+                    text = item.title,
                     fontFamily = Quicksand,
-                    fontSize = 12.sp,
-                    color = colors.textSecondary,
-                    maxLines = 2,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 23.sp,
+                    color = colors.textPrimary,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    lineHeight = 16.sp,
+                    lineHeight = 29.sp,
+                )
+
+                if (!item.description.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = item.description,
+                        fontFamily = Quicksand,
+                        fontSize = 13.sp,
+                        color = colors.textSecondary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 18.sp,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                InfoPill(
+                    text = item.category.name.lowercase().replaceFirstChar { it.uppercase() },
+                    icon = categoryIcon,
+                    tint = categoryColor,
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            val keepAlpha = (offsetX.value / swipeThreshold).coerceIn(0f, 1f)
+            val dropAlpha = (-offsetX.value / swipeThreshold).coerceIn(0f, 1f)
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Link,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(14.dp),
+            if (abs(offsetX.value) > 20f) {
+                SwipeStamp(
+                    text = "KEEP",
+                    color = colors.success,
+                    alpha = keepAlpha,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 26.dp, top = 82.dp)
+                        .graphicsLayer { rotationZ = -12f },
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = item.sourceOrFolder,
-                    fontFamily = Quicksand,
-                    fontSize = 12.sp,
-                    color = colors.textSecondary,
+
+                SwipeStamp(
+                    text = "CLEAR",
+                    color = colors.error,
+                    alpha = dropAlpha,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = 26.dp, top = 82.dp)
+                        .graphicsLayer { rotationZ = 12f },
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ExploreArtwork(color: Color, icon: ImageVector) {
+    val colors = MaterialTheme.hoardrColors
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        color.copy(alpha = 0.34f),
+                        color.copy(alpha = 0.12f),
+                        colors.surfaceVariant,
+                    ),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = color.copy(alpha = 0.45f),
+            modifier = Modifier.size(92.dp),
+        )
+    }
+}
+
+@Composable
+private fun SwipeStamp(
+    text: String,
+    color: Color,
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+
+    Box(
+        modifier = modifier
+            .alpha(alpha)
+            .clip(shape)
+            .background(color.copy(alpha = 0.16f))
+            .border(2.dp, color, shape)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = text,
+            fontFamily = Quicksand,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = color,
+            letterSpacing = 2.sp,
+        )
     }
 }

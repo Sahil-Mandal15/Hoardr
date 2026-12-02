@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 data class HoardrColors(
     val background: Color,
@@ -35,6 +36,9 @@ data class HoardrColors(
 val LocalHoardrColors = staticCompositionLocalOf<HoardrColors> {
     LightHoardrColors
 }
+
+val HoardrColors.isDark: Boolean
+    get() = background.luminance() < 0.5f
 
 val MaterialTheme.hoardrColors: HoardrColors
     @Composable

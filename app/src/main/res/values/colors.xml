@@ -7,4 +7,7 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="hoardr_background_light">#FFFFF9F7</color>
+    <color name="hoardr_background_dark">#FF100D12</color>
 </resources>
