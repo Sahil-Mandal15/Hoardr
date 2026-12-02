@@ -2,6 +2,7 @@ package com.sahilarious.hoardr.presentation.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,11 +43,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sahilarious.hoardr.R
 import com.sahilarious.hoardr.presentation.ui.theme.Caveat
 import com.sahilarious.hoardr.presentation.ui.theme.Quicksand
 import com.sahilarious.hoardr.presentation.ui.theme.hoardrColors
@@ -84,11 +87,10 @@ fun BrandMark(
             .background(colors.primary),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Bookmarks,
+        Image(
+            painter = painterResource(R.drawable.ic_hoardr_mark),
             contentDescription = null,
-            tint = colors.onPrimary,
-            modifier = Modifier.size(size * 0.5f),
+            modifier = Modifier.size(size),
         )
     }
 }
