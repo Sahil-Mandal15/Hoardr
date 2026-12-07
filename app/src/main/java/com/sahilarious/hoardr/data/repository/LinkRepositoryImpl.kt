@@ -36,13 +36,15 @@ class LinkRepositoryImpl @Inject constructor(
         entityList.map { it.toDomain() }
     }
 
-    override fun getUnreadLinks(): Flow<List<LinkModel>> = hoardrDao.getUnreadLinks().map { entityList ->
-        entityList.map { it.toDomain() }
-    }
+    override fun getUnreadLinks(): Flow<List<LinkModel>> =
+        hoardrDao.getUnreadLinks().map { entityList ->
+            entityList.map { it.toDomain() }
+        }
 
-    override fun getPriorityLinks(): Flow<List<LinkModel>> = hoardrDao.getPriorityLinks().map { entityList ->
-        entityList.map { it.toDomain() }
-    }
+    override fun getPriorityLinks(): Flow<List<LinkModel>> =
+        hoardrDao.getPriorityLinks().map { entityList ->
+            entityList.map { it.toDomain() }
+        }
 
     override suspend fun getLinkById(id: Long): LinkModel? {
         return hoardrDao.getAllLinks()
@@ -106,7 +108,7 @@ class LinkRepositoryImpl @Inject constructor(
         val rawUrl = link.url ?: return
         val sanitizedUrl = rawUrl.trim().split(Regex("\\s+")).firstOrNull() ?: return
 
-        withContext(Dispatchers.IO + NonCancellable) {
+        withContext(Dispatchers.IO) {
             try {
                 Log.d("LinkRepository", "Fetching page content for: $sanitizedUrl")
                 val html = fetchHtml(sanitizedUrl)
@@ -130,15 +132,19 @@ class LinkRepositoryImpl @Inject constructor(
                         if (rawOgImage.isNotBlank()) {
                             rawOgImage
                         } else {
-                            val twitterImg = document.select("meta[name=twitter:image]").attr("abs:content")
-                            if (twitterImg.isNotBlank()) twitterImg else document.select("meta[name=twitter:image]").attr("content")
+                            val twitterImg =
+                                document.select("meta[name=twitter:image]").attr("abs:content")
+                            if (twitterImg.isNotBlank()) twitterImg else document.select("meta[name=twitter:image]")
+                                .attr("content")
                         }
                     }.ifBlank { null }
 
                     val ogDesc = document.select("meta[property=og:description]").attr("content")
-                    val twitterDesc = document.select("meta[name=twitter:description]").attr("content")
+                    val twitterDesc =
+                        document.select("meta[name=twitter:description]").attr("content")
                     val metaDesc = document.select("meta[name=description]").attr("content")
-                    val pSnippet = document.select("p").map { it.text().trim() }.firstOrNull { it.length > 20 }
+                    val pSnippet =
+                        document.select("p").map { it.text().trim() }.firstOrNull { it.length > 20 }
 
                     val description = when {
                         ogDesc.isNotBlank() -> ogDesc
@@ -148,23 +154,30 @@ class LinkRepositoryImpl @Inject constructor(
                         else -> null
                     }
 
-                    val titleToSave = if (!link.title.isNullOrBlank()) link.title else title.ifBlank { null }
-                    val descriptionToSave = if (!link.description.isNullOrBlank()) link.description else description
+                    val titleToSave =
+                        if (!link.title.isNullOrBlank()) link.title else title.ifBlank { null }
+                    val descriptionToSave =
+                        if (!link.description.isNullOrBlank()) link.description else description
 
-                    if (!titleToSave.isNullOrEmpty()) {
-                        Log.d("LinkRepository", "Successfully fetched title: $titleToSave, imageUrl: $imageUrl, desc: $descriptionToSave")
-                        saveLink(
-                            link.copy(
-                                title = titleToSave,
-                                description = descriptionToSave,
-                                imageUrl = imageUrl,
-                                category = link.category,
-                                status = Status.PROCESSED
+                    withContext(NonCancellable) {
+                        if (!titleToSave.isNullOrEmpty()) {
+                            Log.d(
+                                "LinkRepository",
+                                "Successfully fetched title: $titleToSave, imageUrl: $imageUrl, desc: $descriptionToSave"
                             )
-                        )
-                    } else {
-                        Log.w("LinkRepository", "No title found in HTML for $sanitizedUrl")
-                        saveLink(link.copy(status = Status.FAILED))
+                            saveLink(
+                                link.copy(
+                                    title = titleToSave,
+                                    description = descriptionToSave,
+                                    imageUrl = imageUrl,
+                                    category = link.category,
+                                    status = Status.PROCESSED
+                                )
+                            )
+                        } else {
+                            Log.w("LinkRepository", "No title found in HTML for $sanitizedUrl")
+                            saveLink(link.copy(status = Status.FAILED))
+                        }
                     }
                 } else {
                     Log.e(
@@ -200,23 +213,27 @@ class LinkRepositoryImpl @Inject constructor(
             .build()
 
         return suspendCancellableCoroutine { continuation ->
-            client.newCall(request).enqueue(object : Callback {
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+
+            call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
                     Log.w("LinkRepository", "Direct Fetch Failure: ${e.message}")
-                    continuation.resume(null)
+                    if (continuation.isActive) continuation.resume(null)
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    if (response.isSuccessful) {
-                        continuation.resume(response.body?.string())
-                    } else {
-                        Log.w(
-                            "LinkRepository",
-                            "Direct Fetch HTTP Error: ${response.code} ${response.message}"
-                        )
-                        continuation.resume(null)
+                    if (!continuation.isActive) {
+                        response.close()
+                        return
                     }
-                    response.close()
+                    val html = try {
+                        response.use { r -> if (r.isSuccessful) r.body?.string() else null }
+                    } catch (e: Exception) {
+                        Log.w("LinkRepository", "Body read failed", e)
+                        null
+                    }
+                    if (continuation.isActive) continuation.resume(html)
                 }
             })
         }
@@ -237,23 +254,29 @@ class LinkRepositoryImpl @Inject constructor(
             .build()
 
         return suspendCancellableCoroutine { continuation ->
-            client.newCall(request).enqueue(object : Callback {
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+
+            call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
                     Log.e("LinkRepository", "ZenRows Request Failure: ${e.message}")
-                    continuation.resume(null)
+                    if (continuation.isActive) continuation.resume(null)
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    if (response.isSuccessful) {
-                        continuation.resume(response.body?.string())
-                    } else {
-                        Log.e(
-                            "LinkRepository",
-                            "ZenRows API Error: ${response.code} ${response.message}"
-                        )
-                        continuation.resume(null)
+                    if (!continuation.isActive) {
+                        response.close()
+                        return
                     }
-                    response.close()
+
+                    val html = try {
+                        response.use { r -> if (r.isSuccessful) r.body?.string() else null }
+                    } catch (e: Exception) {
+                        Log.w("LinkRepository", "ZenRows read failed", e)
+                        null
+                    }
+
+                    if (continuation.isActive) continuation.resume(html)
                 }
             })
         }
