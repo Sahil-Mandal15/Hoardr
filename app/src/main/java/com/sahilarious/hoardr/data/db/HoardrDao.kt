@@ -23,6 +23,9 @@ interface HoardrDao {
     @Query("SELECT * FROM LinkEntity")
     fun getAllLinks(): Flow<List<LinkEntity>>
 
+    @Query("SELECT * FROM LinkEntity where id = :id")
+    fun getLinkById(id: Long): LinkEntity?
+
     @Query("SELECT * FROM LinkEntity WHERE isRead = 0 OR LOWER(category) != 'article'")
     fun getUnreadLinks(): Flow<List<LinkEntity>>
 
@@ -34,4 +37,7 @@ interface HoardrDao {
 
     @Query("UPDATE LinkEntity SET isPriority = :isPriority WHERE id = :id")
     suspend fun updatePriority(id: Long, isPriority: Boolean)
+
+    @Query("UPDATE LinkEntity SET category = :category WHERE id = :id")
+    suspend fun updateCategory(id: Long, category: String)
 }

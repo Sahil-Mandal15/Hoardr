@@ -49,6 +49,7 @@ import com.sahilarious.hoardr.data.preferences.OnboardingManager
 import com.sahilarious.hoardr.presentation.model.HoardrUiItem
 import com.sahilarious.hoardr.presentation.ui.components.AddHoardBottomSheet
 import com.sahilarious.hoardr.presentation.ui.components.CategoryFilterRow
+import com.sahilarious.hoardr.presentation.ui.components.ChangeCategoryBottomSheet
 import com.sahilarious.hoardr.presentation.ui.components.EmptyState
 import com.sahilarious.hoardr.presentation.ui.components.HoardrBackground
 import com.sahilarious.hoardr.presentation.ui.components.HoardrItemCard
@@ -79,6 +80,7 @@ fun HomeScreen(
         onDeleteItem = viewModel::deleteItem,
         onMarkAsRead = viewModel::markAsRead,
         onPriorityClick = viewModel::togglePriority,
+        onChangeCategory = viewModel::updateCategory,
         modifier = modifier,
     )
 }
@@ -94,11 +96,13 @@ fun HomeScreenContent(
     modifier: Modifier = Modifier,
     onMarkAsRead: (HoardrUiItem) -> Unit = {},
     onPriorityClick: (HoardrUiItem) -> Unit = {},
+    onChangeCategory: (HoardrUiItem, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val initialTab = remember { if (onboardingManager.shouldAutoOpenExplore()) 1 else 0 }
     var selectedNavIndex by remember { mutableIntStateOf(initialTab) }
     var isAddBottomSheetOpen by remember { mutableStateOf(false) }
+    var categoryChangeItem by remember { mutableStateOf<HoardrUiItem?>(null) }
 
     HoardrBackground {
         Scaffold(
@@ -125,6 +129,7 @@ fun HomeScreenContent(
                         onDeleteItem = onDeleteItem,
                         onMarkAsRead = onMarkAsRead,
                         onPriorityClick = onPriorityClick,
+                        onChangeCategoryClick = { categoryChangeItem = it },
                         onAddClick = { isAddBottomSheetOpen = true },
                         modifier = Modifier.padding(innerPadding),
                     )
@@ -155,6 +160,17 @@ fun HomeScreenContent(
                     },
                 )
             }
+
+            categoryChangeItem?.let { item ->
+                ChangeCategoryBottomSheet(
+                    currentCategory = item.category,
+                    onDismissRequest = { categoryChangeItem = null },
+                    onCategorySelected = { category ->
+                        onChangeCategory(item, category)
+                        categoryChangeItem = null
+                    },
+                )
+            }
         }
     }
 }
@@ -167,6 +183,7 @@ private fun HomeInboxScreen(
     onDeleteItem: (HoardrUiItem) -> Unit,
     onMarkAsRead: (HoardrUiItem) -> Unit,
     onPriorityClick: (HoardrUiItem) -> Unit,
+    onChangeCategoryClick: (HoardrUiItem) -> Unit,
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -247,6 +264,7 @@ private fun HomeInboxScreen(
                         onMarkAsReadClick = { onMarkAsRead(item) },
                         onDeleteClick = { onDeleteItem(item) },
                         onPriorityClick = { onPriorityClick(item) },
+                        onChangeCategoryClick = { onChangeCategoryClick(item) },
                     )
                 }
             }

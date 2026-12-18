@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
@@ -78,6 +79,7 @@ fun HoardrItemCard(
     onMarkAsReadClick: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
     onPriorityClick: (() -> Unit)? = null,
+    onChangeCategoryClick: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.hoardrColors
@@ -198,6 +200,29 @@ fun HoardrItemCard(
                                     onClick = {
                                         isMenuExpanded = false
                                         onPriorityClick?.invoke()
+                                    },
+                                )
+
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Change category",
+                                            fontFamily = Quicksand,
+                                            fontSize = 14.sp,
+                                            color = colors.textPrimary,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Category,
+                                            contentDescription = null,
+                                            tint = colors.textSecondary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        isMenuExpanded = false
+                                        onChangeCategoryClick?.invoke()
                                     },
                                 )
 

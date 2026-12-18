@@ -16,5 +16,6 @@ interface LinkRepository {
     suspend fun clearReadLinks()
     suspend fun updateReadStatus(id: Long, isRead: Boolean)
     suspend fun updatePriority(id: Long, isPriority: Boolean)
+    suspend fun updateCategory(id: Long, category: String)
     suspend fun performEnhancement(link: LinkModel)
 }

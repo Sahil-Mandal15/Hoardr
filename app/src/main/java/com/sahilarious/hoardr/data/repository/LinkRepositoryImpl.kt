@@ -9,6 +9,7 @@ import com.sahilarious.hoardr.data.mappers.toEntity
 import com.sahilarious.hoardr.di.ScraperClient
 import com.sahilarious.hoardr.domain.model.LinkModel
 import com.sahilarious.hoardr.domain.repository.LinkRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -47,10 +48,7 @@ class LinkRepositoryImpl @Inject constructor(
         }
 
     override suspend fun getLinkById(id: Long): LinkModel? {
-        return hoardrDao.getAllLinks()
-            .map { entities -> entities.map { it.toDomain() } }
-            .firstOrNull()
-            ?.firstOrNull { it.id == id }
+        return  hoardrDao.getLinkById(id)?.toDomain()
     }
 
     private suspend fun saveLink(link: LinkModel): Long {
@@ -102,6 +100,10 @@ class LinkRepositoryImpl @Inject constructor(
 
     override suspend fun updatePriority(id: Long, isPriority: Boolean) {
         hoardrDao.updatePriority(id, isPriority)
+    }
+
+    override suspend fun updateCategory(id: Long, category: String) {
+        hoardrDao.updateCategory(id, category)
     }
 
     override suspend fun performEnhancement(link: LinkModel) {
@@ -184,11 +186,13 @@ class LinkRepositoryImpl @Inject constructor(
                         "LinkRepository",
                         "Failed to fetch HTML for $sanitizedUrl"
                     )
-                    saveLink(link.copy(status = Status.FAILED))
+                    withContext(NonCancellable) { saveLink(link.copy(status = Status.FAILED)) }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("LinkRepository", "Error during enhancement for $sanitizedUrl", e)
-                saveLink(link.copy(status = Status.FAILED))
+                withContext(NonCancellable) { saveLink(link.copy(status = Status.FAILED)) }
             }
         }
     }

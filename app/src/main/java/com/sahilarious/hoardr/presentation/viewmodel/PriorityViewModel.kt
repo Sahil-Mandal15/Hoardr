@@ -77,6 +77,13 @@ class PriorityViewModel @Inject constructor(
         }
     }
 
+    fun updateCategory(item: HoardrUiItem, category: String) {
+        if (item.id < 0) return
+        viewModelScope.launch {
+            linkRepository.updateCategory(item.id, category)
+        }
+    }
+
     private fun filterItems(items: List<HoardrUiItem>, category: String): List<HoardrUiItem> {
         return when (category) {
             "Articles" -> items.filter { it.category == ItemCategory.ARTICLE }
